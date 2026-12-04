@@ -1,12 +1,51 @@
 # SoliGest — Sistema de Gestão Solidária
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Status-Em%20Desenvolvimento-yellow?style=for-the-badge" alt="Status">
-  <img src="https://img.shields.io/badge/Curso-Bacharelado%20em%20Sistemas%20de%20Informação-blue?style=for-the-badge" alt="Curso">
-  <img src="https://img.shields.io/badge/Instituição-IFAL%20Campus%20Maceió-red?style=for-the-badge" alt="Instituição">
-</p>
+---
+## Como Executar o Projeto
+
+Você pode rodar o projeto utilizando **Docker** (recomendado, pois já configura o ambiente automaticamente) ou diretamente na sua máquina com **Node.js**.
+
+### Pré-requisitos
+- [Git](https://git-scm.com/) instalado.
+- **Para rodar com Docker:** [Docker](https://www.docker.com/) e Docker Compose instalados.
+- **Para rodar localmente:** [Node.js](https://nodejs.org/) (versão 18 ou superior) e uma instância do [MySQL](https://www.mysql.com/) em execução.
 
 ---
+
+### 1. Clonar o repositório
+
+```bash
+git clone [https://github.com/SEU-USUARIO/SEU-REPOSITORIO.git](https://github.com/SEU-USUARIO/SEU-REPOSITORIO.git)
+cd SEU-REPOSITORIO
+```
+### 2. Iniciar com Docker
+
+2.1 Na raiz do projeto, execute o comando abaixo para construir a imagem e subir os contêineres:
+
+```bash
+docker compose up -d --build
+```
+
+• Para acompanhar os logs da aplicação.
+```bash
+docker compose logs -f
+```
+• Para encerrar os containers.
+
+### 3. Iniciar localmente (Sem Docker)
+
+3.1 Instale as dependências do projeto:
+
+```bash
+npm install
+```
+
+3.2 Inicie o servidor:
+
+```bash
+npm start
+```
+Após iniciar por qualquer um dos métodos, a aplicação estará disponível em http://localhost:3000 (ajuste a porta caso tenha configurado outra no server.js ou compose.yaml).
 
 ## Sobre o Projeto
 
