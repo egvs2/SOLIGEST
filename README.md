@@ -25,12 +25,21 @@ cd SEU-REPOSITORIO
 ```bash
 docker compose up -d --build
 ```
+• Se já tem tudo instalado e só vai abrir a aplicação:
+
+```bash
+docker compose up -d
+```
 
 • Para acompanhar os logs da aplicação.
 ```bash
 docker compose logs -f
 ```
 • Para encerrar os containers.
+
+```bash
+docker compose down
+```
 
 ### 3. Iniciar localmente (Sem Docker)
 
