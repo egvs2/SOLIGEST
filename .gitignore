@@ -13,4 +13,5 @@
 !.env.example
 Documentacao/build/**
 Documentacao/*.txt
+Documentacao/*.md
 node_modules/
