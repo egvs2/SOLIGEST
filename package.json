@@ -2,10 +2,13 @@
   "name": "soligest",
   "version": "1.0.0",
   "description": "<p align=\"center\">   <img src=\"https://img.shields.io/badge/Status-Em%20Desenvolvimento-yellow?style=for-the-badge\" alt=\"Status\">   <img src=\"https://img.shields.io/badge/Curso-Bacharelado%20em%20Sistemas%20de%20Informação-blue?style=for-the-badge\" alt=\"Curso\">   <img src=\"https://img.shields.io/badge/Instituição-IFAL%20Campus%20Maceió-red?style=for-the-badge\" alt=\"Instituição\"> </p>",
-  "main": "index.js",
+  "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
+    "db:migrate": "sequelize-cli db:migrate",
+    "db:migrate:undo": "sequelize-cli db:migrate:undo",
+    "db:seed": "sequelize-cli db:seed:all",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
@@ -21,7 +24,15 @@
   },
   "homepage": "https://github.com/egvs2/SOLIGEST#readme",
   "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "mysql2": "^3.24.6"
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.24.6",
+    "sequelize": "^6.37.8"
+  },
+  "devDependencies": {
+    "sequelize-cli": "^6.6.5"
   }
 }
