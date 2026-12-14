@@ -1,6 +1,5 @@
-// Funções de CPF usadas pelo modelo Voluntario e, na fase 04, pela validação da API.
+// Funções de CPF usadas pelo modelo Voluntario e pela API de voluntários.
 
-// Remove pontos, traço e qualquer outro caractere que não seja dígito.
 function normalizarCpf(valor) {
   if (valor === null || valor === undefined) return valor;
   return String(valor).replace(/\D/g, '');
@@ -29,4 +28,4 @@ function cpfValido(valor) {
   return d1 === Number(cpf[9]) && d2 === Number(cpf[10]);
 }
 
-module.exports = { normalizarCpf, cpfValido };
+module.exports = { normalizarCpf, mascararCpf, cpfValido };
