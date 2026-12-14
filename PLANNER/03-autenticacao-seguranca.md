@@ -47,4 +47,14 @@ Garantir que só gestores autenticados com JWT válido usem o sistema, como exig
 - [ ] As listagens exibem o CPF mascarado.
 
 ## Decisões
-_Registrar aqui o tempo de expiração do token, o limite de tentativas de login etc._
+## Decisões
+- **Expiração e payload do JWT:** token com validade de `8h` (`JWT_EXPIRES_IN=8h`), equivalente a um turno de trabalho, carregando apenas `id` e `nome` do gestor no payload.
+- **Proteção contra força bruta (`express-rate-limit`):** máximo de `10` tentativas falhas de login por IP em uma janela de `15 minutos` (`windowMs: 15 * 60 * 1000`, `skipSuccessfulRequests: true`), retornando HTTP `429` (`MUITAS_TENTATIVAS`).
+- **Cabeçalhos HTTP de segurança (`helmet`):** ativado globalmente em `src/app.js` para aplicar políticas padrão de CSP, `X-Frame-Options`, `X-Content-Type-Options` e HSTS.
+- **Limite do corpo das requisições:** mantido em `100kb` no `express.json({ limit: '100kb' })`.
+- **Proteção centralizada das rotas:** aplicada via middleware `autenticar` (`Authorization: Bearer <token>`) em `src/routes/index.js` logo após `/api/auth`, mantendo públicas apenas `GET /health` e `POST /api/auth/login`.
+- **Sessão do front-end:** criada a rota autenticada `GET /api/auth/me` para validar o token ativo e devolver os dados básicos do gestor logado sem o hash da senha.
+- **Conformidade com a LGPD:**
+  - Resposta genérica `401` (`"E-mail ou senha inválidos."`) tanto para e-mail inexistente quanto para senha incorreta, evitando enumeração de contas.
+  - Função `mascararCpf` adicionada em `src/utils/cpf.js` (`123.***.***-45`) para ocultar dígitos do CPF nas listagens (uso nas rotas da Fase 04), exibindo o número completo apenas na consulta individual.
+  - Senhas, tokens e CPFs nunca são registrados nos logs do servidor.
