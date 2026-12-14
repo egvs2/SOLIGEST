@@ -6,6 +6,13 @@ function normalizarCpf(valor) {
   return String(valor).replace(/\D/g, '');
 }
 
+// Exibe apenas os 3 primeiros e os 2 últimos dígitos (ex.: "123.***.***-45")
+function mascararCpf(cpf) {
+  const digitos = String(cpf || '').replace(/\D/g, '');
+  if (digitos.length !== 11) return '***.***.***-**';
+  return `${digitos.slice(0, 3)}.***.***-${digitos.slice(9, 11)}`;
+}
+
 // Confere 11 dígitos, rejeita sequências repetidas e valida os dois dígitos verificadores.
 function cpfValido(valor) {
   const cpf = normalizarCpf(valor);

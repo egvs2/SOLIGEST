@@ -1,7 +1,20 @@
 const { Router } = require('express');
+const authRoutes = require('./authRoutes');
+const voluntarioRoutes = require('./voluntarioRoutes');
+const suprimentoRoutes = require('./suprimentoRoutes');
+const atendimentoRoutes = require('./atendimentoRoutes');
+const { autenticar } = require('../middlewares/authMiddleware');
 
 const router = Router();
 
-// Ponto central de registro das rotas da API (prefixo /api, definido em app.js).
+// Rotas de autenticação (POST /api/auth/login público; GET /api/auth/me protegido)
+router.use('/auth', authRoutes);
+
+// A partir daqui, todas as rotas exigem JWT válido
+router.use(autenticar);
+
+router.use('/voluntarios', voluntarioRoutes);
+router.use('/suprimentos', suprimentoRoutes);
+router.use('/atendimentos', atendimentoRoutes);
 
 module.exports = router;

@@ -1,15 +1,15 @@
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const { sequelize } = require('./config/database');
 const rotas = require('./routes');
 const { rotaNaoEncontrada, tratadorDeErros } = require('./middlewares/errorHandler');
 
-// Criação da aplicação separada da inicialização (server.js),
-// para que os testes possam importar o app sem abrir a porta.
 const app = express();
 
+app.use(helmet());
 app.use(cors({ origin: process.env.CORS_ORIGIN || 'http://localhost:5173' }));
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
 
 // Rota pública de saúde: não expõe detalhes do erro ao cliente.
 app.get('/health', async (req, res) => {
