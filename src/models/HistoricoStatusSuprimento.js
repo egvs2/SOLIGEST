@@ -11,14 +11,13 @@ module.exports = (sequelize, DataTypes) => {
         as: 'suprimento',
       });
 
-      // GestorONG pertence à parte do Emerson; associa só quando o modelo existir.
-      if (models.GestorONG) {
-        HistoricoStatusSuprimento.belongsTo(models.GestorONG, {
-          foreignKey: 'gestorId',
-          as: 'gestor',
-          constraints: false,
-        });
-      }
+      // Gestor que fez a alteração. SET NULL: o histórico sobrevive ao gestor.
+      HistoricoStatusSuprimento.belongsTo(models.GestorONG, {
+        foreignKey: 'gestorId',
+        as: 'gestor',
+        onDelete: 'SET NULL',
+        onUpdate: 'CASCADE',
+      });
     }
   }
 

@@ -4,13 +4,12 @@ const { STATUS_ATENDIMENTO } = require('../constants/atendimento');
 module.exports = (sequelize, DataTypes) => {
   class AtendimentoSocial extends Model {
     static associate(models) {
-      // Voluntario pertence à parte do Emerson; associa só quando o modelo existir.
-      if (models.Voluntario) {
-        AtendimentoSocial.belongsTo(models.Voluntario, {
-          foreignKey: 'voluntarioId',
-          as: 'voluntario',
-        });
-      }
+      AtendimentoSocial.belongsTo(models.Voluntario, {
+        foreignKey: 'voluntarioId',
+        as: 'voluntario',
+        onDelete: 'RESTRICT',
+        onUpdate: 'CASCADE',
+      });
     }
   }
 
