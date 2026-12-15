@@ -3,6 +3,7 @@ const authRoutes = require('./authRoutes');
 const voluntarioRoutes = require('./voluntarioRoutes');
 const suprimentoRoutes = require('./suprimentoRoutes');
 const atendimentoRoutes = require('./atendimentoRoutes');
+const doacaoRoutes = require('./doacaoRoutes');
 const { autenticar } = require('../middlewares/authMiddleware');
 
 const router = Router();
@@ -16,5 +17,6 @@ router.use(autenticar);
 router.use('/voluntarios', voluntarioRoutes);
 router.use('/suprimentos', suprimentoRoutes);
 router.use('/atendimentos', atendimentoRoutes);
+router.use('/doacoes', doacaoRoutes);
 
 module.exports = router;

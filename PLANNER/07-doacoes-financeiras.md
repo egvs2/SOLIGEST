@@ -23,37 +23,39 @@ O RF-02 é prioridade Alta no levantamento de requisitos, mas **não tem caso de
 ## Tarefas
 
 ### 7.1 Estrutura
-- [ ] Criar o controller e o arquivo de rotas de doações financeiras, seguindo o mesmo padrão dos outros módulos.
-- [ ] Registrar as rotas no ponto central e protegê-las com o middleware de autenticação.
+- [x] Criar o controller e o arquivo de rotas de doações financeiras, seguindo o mesmo padrão dos outros módulos.
+- [x] Registrar as rotas no ponto central e protegê-las com o middleware de autenticação.
 
 ### 7.2 Registro
-- [ ] Campos obrigatórios: valor, data da doação e forma de pagamento.
-- [ ] Campos opcionais: nome do doador e referência do comprovante (por exemplo, o código da transação PIX).
-- [ ] Valor maior que zero, com no máximo duas casas decimais.
-- [ ] Forma de pagamento restrita a PIX, Transferência e Boleto.
-- [ ] Data da doação não pode ser futura.
-- [ ] Se a doação for anônima, ignorar e não gravar o nome do doador.
-- [ ] Registrar o gestor que lançou a doação.
+- [x] Campos obrigatórios: valor, data da doação e forma de pagamento.
+- [x] Campos opcionais: nome do doador e referência do comprovante (por exemplo, o código da transação PIX).
+- [x] Valor maior que zero, com no máximo duas casas decimais.
+- [x] Forma de pagamento restrita a PIX, Transferência e Boleto.
+- [x] Data da doação não pode ser futura.
+- [x] Se a doação for anônima, ignorar e não gravar o nome do doador.
+- [x] Registrar o gestor que lançou a doação.
 
 ### 7.3 Rastreabilidade
-- [ ] Doações não podem ser apagadas nem ter o valor alterado depois de registradas.
-- [ ] Correções são feitas por estorno: a doação é marcada como estornada, com motivo, e um novo lançamento é registrado se for o caso.
-- [ ] Doações estornadas não entram nos totais.
+- [x] Doações não podem ser apagadas nem ter o valor alterado depois de registradas.
+- [x] Correções são feitas por estorno: a doação é marcada como estornada, com motivo, e um novo lançamento é registrado se for o caso.
+- [x] Doações estornadas não entram nos totais.
 
 ### 7.4 Comprovante
-- [ ] Gerar um comprovante simples de recebimento, com número do registro, data, valor, forma de pagamento e nome da ONG.
-- [ ] Em doação anônima, o comprovante não exibe o doador.
-- [ ] Pode ser gerado em PDF, aproveitando a mesma biblioteca da fase 08.
+- [x] Gerar um comprovante simples de recebimento, com número do registro, data, valor, forma de pagamento e nome da ONG.
+- [x] Em doação anônima, o comprovante não exibe o doador.
+- [x] Pode ser gerado em PDF, aproveitando a mesma biblioteca da fase 08.
 
 ### 7.5 Listagem e totais
-- [ ] Filtros por período, forma de pagamento e anônima ou identificada.
-- [ ] Devolver junto o total do período filtrado.
-- [ ] O total de arrecadação será reutilizado pelo dashboard e pelos relatórios (fase 08).
+- [x] Filtros por período, forma de pagamento e anônima ou identificada.
+- [x] Devolver junto o total do período filtrado.
+- [x] O total de arrecadação será reutilizado pelo dashboard e pelos relatórios (fase 08).
 
 ## Critério de conclusão
-- [ ] Registro, listagem, estorno e comprovante funcionam pelo Postman.
-- [ ] Doação anônima não expõe o nome do doador em nenhuma resposta.
-- [ ] O total do período bate com a soma manual das doações não estornadas.
+- [x] Registro, listagem, estorno e comprovante funcionam pelo Postman.
+- [x] Doação anônima não expõe o nome do doador em nenhuma resposta.
+- [x] O total do período bate com a soma manual das doações não estornadas.
 
 ## Decisões
-_Registrar aqui as escolhas feitas durante a fase._
+- Validação isolada em funções puras (`src/validators/doacaoValidator.js`) para reuso na Fase 10 (testes unitários).
+- `DoacaoRepository` estende `BaseRepository` com filtros por período (`dataInicio`, `dataFim`), `formaPagamento`, `anonima` e `status`, calculando `totalPeriodo` via agregação `SUM` apenas sobre registros com `status = CONFIRMADA`.
+- `GET /api/doacoes/:id/comprovante` entrega o recibo estruturado em JSON por padrão e gera PDF binário (`application/pdf`) via `?formato=pdf` sem expor `nomeDoador` em doações anônimas.
