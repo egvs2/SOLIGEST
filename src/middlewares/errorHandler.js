@@ -6,10 +6,11 @@ function rotaNaoEncontrada(req, res, next) {
   next(AppError.naoEncontrado(`Rota ${req.method} ${req.originalUrl} não encontrada.`));
 }
 
-// Formato padrão de erro: { erro: { codigo, mensagem, campos? } }
-function responder(res, statusCode, codigo, mensagem, campos) {
+// Formato padrão de erro: { erro: { codigo, mensagem, campos?, detalhes? } }
+function responder(res, statusCode, codigo, mensagem, campos, detalhes) {
   const erro = { codigo, mensagem };
   if (campos && campos.length) erro.campos = campos;
+  if (detalhes) erro.detalhes = detalhes;
   return res.status(statusCode).json({ erro });
 }
 
@@ -17,7 +18,7 @@ function responder(res, statusCode, codigo, mensagem, campos) {
 // eslint-disable-next-line no-unused-vars
 function tratadorDeErros(err, req, res, next) {
   if (err instanceof AppError) {
-    return responder(res, err.statusCode, err.codigo, err.message, err.campos);
+    return responder(res, err.statusCode, err.codigo, err.message, err.campos, err.detalhes);
   }
 
   // Unicidade violada no banco (ex.: CPF duplicado em cadastros simultâneos).
