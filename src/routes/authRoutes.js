@@ -1,5 +1,5 @@
 const { Router } = require('express');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const { login, perfilLogado } = require('../controllers/authController');
 const { autenticar } = require('../middlewares/authMiddleware');
 

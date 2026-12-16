@@ -3,8 +3,8 @@
 Planejamento do desenvolvimento do SoliGest, dividido em fases. Ele se baseia no TAP, no Levantamento de Requisitos e na Especificação do Projeto (AV2), que estão em `Documentacao/`.
 
 ## Situação atual
-- **Pronto:** infraestrutura com Docker (MySQL 8.4 e app Node), servidor Express com rota de saúde e estrutura de pastas do back-end (models, controllers, routes, middlewares, config).
-- **Pendente:** os arquivos de modelos, controllers, rotas, middleware e configuração do banco estão vazios. Não há front-end nem testes.
+- **Pronto (fases 01 a 10):** API completa (voluntários, doações, suprimentos, atendimentos, dashboard e relatórios), front-end React responsivo, Docker com banco, API e front-end, e testes (Jest, Playwright e Postman).
+- **Fase 11 (entrega final):** revisão de segurança, README, capturas, dados e roteiro de demonstração prontos. Ficam com a equipe: documentação acadêmica, slides, ensaio, vídeo do plano B, tag de versão e Trello. Veja [11-entrega-final.md](11-entrega-final.md).
 
 ## Fases
 

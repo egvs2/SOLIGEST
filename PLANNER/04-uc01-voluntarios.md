@@ -50,7 +50,7 @@ Implementar o cadastro e o controle de voluntários conforme o UC-01 da AV2, inc
 
 ### 4.5 Exclusão lógica
 - [x] Não existe exclusão física de voluntário. "Excluir" significa mudar o status para Inativo.
-- [ ] Voluntário inativo não pode ser escolhido em novos atendimentos (regra usada na fase 06).
+- [x] Voluntário inativo não pode ser escolhido em novos atendimentos (regra usada na fase 06).
 - [x] Permitir reativar o voluntário.
 
 ## Cenários para validar no Postman
