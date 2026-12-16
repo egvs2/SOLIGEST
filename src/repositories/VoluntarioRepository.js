@@ -37,6 +37,11 @@ class VoluntarioRepository extends BaseRepository {
       order: [['nomeCompleto', 'ASC']],
     });
   }
+  async contarAtivos() {
+  return this.modelo.count({ where: { status: 'ATIVO' } });
 }
+}
+
+
 
 module.exports = new VoluntarioRepository();

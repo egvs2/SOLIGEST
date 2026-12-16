@@ -119,6 +119,66 @@ class AtendimentoRepository extends BaseRepository {
       nest: true,
     });
   }
+  async contarPorIntervaloEStatus({ inicio, fim, status }) {
+  const where = {
+    dataHoraInicio: { [Op.gte]: inicio, [Op.lt]: fim },
+  };
+  if (Array.isArray(status)) {
+    where.status = { [Op.in]: status };
+  } else if (status) {
+    where.status = status;
+  }
+  return this.modelo.count({ where });
+}
+
+async relatorioRealizados({ inicio, fim, tipoAtendimento }) {
+  const where = {
+    status: 'REALIZADO',
+    dataHoraInicio: { [Op.gte]: inicio },
+    dataHoraFim: { [Op.lte]: fim },
+  };
+  if (tipoAtendimento) {
+    const termo = String(tipoAtendimento).trim().replace(/[\\%_]/g, '\\$&');
+    where.tipoAtendimento = { [Op.like]: `%${termo}%` };
+  }
+
+  const [porTipo, porVoluntario] = await Promise.all([
+    this.modelo.findAll({
+      attributes: [
+        'tipoAtendimento',
+        [fn('COUNT', col('id')), 'quantidade'],
+      ],
+      where,
+      group: ['tipoAtendimento'],
+      order: [[fn('COUNT', col('id')), 'DESC']],
+      raw: true,
+    }),
+    this.modelo.findAll({
+      attributes: [
+        'voluntarioId',
+        [fn('COUNT', col('AtendimentoSocial.id')), 'quantidade'],
+      ],
+      where,
+      include: [{ model: Voluntario, as: 'voluntario', attributes: ['nomeCompleto'] }],
+      group: ['voluntarioId', 'voluntario.id'],
+      order: [[fn('COUNT', col('AtendimentoSocial.id')), 'DESC']],
+      raw: true,
+      nest: true,
+    }),
+  ]);
+
+  return {
+    porTipo: porTipo.map((t) => ({
+      tipoAtendimento: t.tipoAtendimento,
+      quantidade: Number(t.quantidade || 0),
+    })),
+    porVoluntario: porVoluntario.map((v) => ({
+      voluntarioId: v.voluntarioId,
+      nomeVoluntario: v.voluntario?.nomeCompleto || `Voluntario #${v.voluntarioId}`,
+      quantidade: Number(v.quantidade || 0),
+    })),
+  };
+}
 }
 
 module.exports = new AtendimentoRepository();
