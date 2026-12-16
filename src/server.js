@@ -2,7 +2,8 @@ const app = require('./app');
 const { sequelize, ambiente } = require('./config/database');
 require('./models'); // registra os modelos e associações
 
-const porta = Number(process.env.APP_PORT) || 3000;
+// PORT é definida pelas plataformas de hospedagem (ex.: Railway); APP_PORT é a do .env local.
+const porta = Number(process.env.PORT || process.env.APP_PORT) || 3000;
 
 const TENTATIVAS_CONEXAO = 5;
 const INTERVALO_TENTATIVAS_MS = 3000;

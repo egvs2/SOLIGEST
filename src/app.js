@@ -7,8 +7,19 @@ const { rotaNaoEncontrada, tratadorDeErros } = require('./middlewares/errorHandl
 
 const app = express();
 
+// Atrás de um proxy (ex.: Railway), informe quantos proxies confiar para o IP real do cliente
+// chegar ao limitador de login. Sem a variável, nada muda.
+const saltosProxy = Number(process.env.TRUST_PROXY);
+if (saltosProxy > 0) app.set('trust proxy', saltosProxy);
+
+// CORS_ORIGIN aceita um endereço ou vários separados por vírgula.
+const origensPermitidas = (process.env.CORS_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
 app.use(helmet());
-app.use(cors({ origin: process.env.CORS_ORIGIN || 'http://localhost:5173' }));
+app.use(cors({ origin: origensPermitidas }));
 app.use(express.json({ limit: '100kb' }));
 
 // Rota pública de saúde: não expõe detalhes do erro ao cliente.

@@ -114,7 +114,7 @@ Todas ficam no `.env` da raiz. O `.env.example` traz um valor de exemplo para ca
 
 | Variável | Para que serve | Exemplo |
 |---|---|---|
-| `APP_PORT` | Porta da API | `3000` |
+| `APP_PORT` | Porta da API (se a plataforma definir `PORT`, ela tem prioridade) | `3000` |
 | `NODE_ENV` | Ambiente (`development`, `test` ou `production`). Em `production` os dados de demonstração não são criados. | `development` |
 | `DB_HOST` | Endereço do MySQL: `db` dentro do Docker, `localhost` fora dele | `db` |
 | `DB_PORT` | Porta do MySQL | `3306` |
@@ -125,12 +125,17 @@ Todas ficam no `.env` da raiz. O `.env.example` traz um valor de exemplo para ca
 | `DB_SYNC` | Ajusta as tabelas pelos modelos (só em desenvolvimento). O normal é usar migrations. | `false` |
 | `JWT_SECRET` | Segredo de assinatura do token. Use um valor longo e aleatório. | — |
 | `JWT_EXPIRES_IN` | Validade do token | `8h` |
-| `CORS_ORIGIN` | Endereço do front-end autorizado a chamar a API | `http://localhost:5173` |
+| `CORS_ORIGIN` | Endereço do front-end autorizado a chamar a API. Para vários, separe por vírgula. | `http://localhost:5173` |
+| `TRUST_PROXY` | Quantos proxies ficam na frente da API (1 no Railway), para o limite de login usar o IP real. Vazio localmente. | `1` |
 | `ADMIN_NOME` / `ADMIN_EMAIL` / `ADMIN_SENHA` | Gestor criado pelo seed (senha com no mínimo 8 caracteres) | `admin@soligest.local` |
 | `ATENDIMENTO_ABERTURA` / `ATENDIMENTO_FECHAMENTO` | Horário de funcionamento para agendamentos | `08:00` / `18:00` |
 | `ATENDIMENTO_DIAS` | Dias de atendimento (0 = domingo … 6 = sábado) | `1,2,3,4,5` |
 | `VITE_API_URL` | Endereço da API usado pelo front-end (lido na hora do build) | `http://localhost:3000/api` |
 | `FRONTEND_PORT` | Porta do front-end no Docker | `5173` |
+
+## Publicar na internet
+
+O passo a passo para publicar a API e o banco no Railway e o front-end na Vercel está em [`DEPLOY.md`](DEPLOY.md).
 
 ## Banco de dados: migrations e seeds
 
