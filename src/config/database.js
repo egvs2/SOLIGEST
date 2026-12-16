@@ -3,6 +3,7 @@ require('dotenv').config({ quiet: true });
 const { Sequelize } = require('sequelize');
 
 const ambiente = process.env.NODE_ENV || 'development';
+const usarSsl = process.env.DB_SSL === 'true';
 
 // Configuração única, usada pela aplicação e pela CLI do Sequelize (migrations/seeds).
 const config = {
@@ -14,6 +15,14 @@ const config = {
   password: process.env.DB_PASSWORD || 'soligest_pass',
   timezone: '-03:00', // Horário de Brasília
   logging: ambiente === 'development' && process.env.DB_LOGGING === 'true' ? console.log : false,
+  ...(usarSsl && {
+    dialectOptions: {
+      ssl: {
+        require: true,
+        rejectUnauthorized: true,
+      },
+    },
+  }),
   define: {
     underscored: true, // colunas no padrão snake_case (created_at, voluntario_id...)
     timestamps: true,
