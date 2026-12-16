@@ -92,6 +92,35 @@ class SuprimentoRepository extends BaseRepository {
       },
     });
   }
+  async agruparPorCategoriaEStatus(categoria) {
+  const where = categoria ? { categoria } : {};
+  return this.modelo.findAll({
+    attributes: [
+      'categoria',
+      'status',
+      [fn('COUNT', col('id')), 'itens'],
+      [fn('COALESCE', fn('SUM', col('quantidade')), 0), 'quantidade'],
+    ],
+    where,
+    group: ['categoria', 'status'],
+    raw: true,
+  });
+}
+
+async listarProximosVencimento(hoje, ate, categoria) {
+  const where = {
+    status: { [Op.notIn]: STATUS_FINAIS },
+    dataValidade: { [Op.between]: [hoje, ate] },
+  };
+  if (categoria) where.categoria = categoria;
+
+  return this.modelo.findAll({
+    attributes: ['id', 'categoria', 'descricao', 'quantidade', 'status', 'dataValidade', 'localizacaoEstoque'],
+    where,
+    order: [['dataValidade', 'ASC'], ['id', 'ASC']],
+    raw: true,
+  });
+}
 }
 
 module.exports = new SuprimentoRepository();
