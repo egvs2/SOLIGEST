@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, ArrowRight, Lock } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { lerErro } from '../../utils/erros';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -22,7 +23,7 @@ export function LoginPage() {
       await login(email.trim(), senha);
       navigate('/dashboard');
     } catch (err) {
-      setErro(err.response?.data?.erro || 'Credenciais inválidas. Verifique e-mail e senha.');
+      setErro(lerErro(err, 'Credenciais inválidas. Verifique e-mail e senha.').mensagem);
     } finally {
       setCarregando(false);
     }

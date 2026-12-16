@@ -206,6 +206,11 @@
 }
 
 @media (max-width: 900px) {
+  /* Empilha a barra superior e o conteúdo; em linha, a barra virava uma coluna à esquerda. */
+  .app-shell {
+    flex-direction: column;
+  }
+
   .sidebar,
   .topbar {
     display: none;

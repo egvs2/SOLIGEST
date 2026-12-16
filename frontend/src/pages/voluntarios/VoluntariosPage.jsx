@@ -1,59 +1,95 @@
 // frontend/src/pages/voluntarios/VoluntariosPage.jsx
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Search, ShieldCheck } from 'lucide-react';
 import { voluntarioService } from '../../services/voluntarioService';
 import { mascararEmailLista, mascararTelefoneLista } from '../../utils/formatters';
+import { AREAS_ATUACAO, STATUS_VOLUNTARIO, rotuloStatus } from '../../utils/rotulos';
+import { lerErro } from '../../utils/erros';
+import { useToast } from '../../components/Toast';
+import { ConfirmarModal } from '../../components/Modal';
+import { Paginacao } from '../../components/Paginacao';
+
+const LIMITE = 10;
 
 export function VoluntariosPage() {
-  const [lista, setLista] = useState([]);
+  const toast = useToast();
+  const [resultado, setResultado] = useState({ itens: [], total: 0, pagina: 1, totalPaginas: 0 });
   const [busca, setBusca] = useState('');
+  const [nomeAplicado, setNomeAplicado] = useState('');
   const [filtroArea, setFiltroArea] = useState('');
-  const [filtroStatus, setFiltroStatus] = useState('');
+  const [filtroStatus, setFiltroStatus] = useState('ATIVO');
+  const [pagina, setPagina] = useState(1);
   const [carregando, setCarregando] = useState(true);
-  const [mensagem, setMensagem] = useState('');
+  const [erro, setErro] = useState('');
+  const [inativando, setInativando] = useState(null);
+  const [ocupado, setOcupado] = useState(false);
 
-  async function carregar() {
+  const carregar = useCallback(async () => {
     setCarregando(true);
+    setErro('');
     try {
-      const params = {};
-      if (busca.trim()) params.busca = busca.trim();
-      if (filtroArea) params.area_atuacao = filtroArea;
-      if (filtroStatus) params.status = filtroStatus;
-      const res = await voluntarioService.listar(params);
-      setLista(Array.isArray(res) ? res : res.dados || res.voluntarios || []);
-    } catch {
-      setLista([]);
+      const params = { pagina, limite: LIMITE, status: filtroStatus };
+      if (nomeAplicado) params.nome = nomeAplicado;
+      if (filtroArea) params.areaAtuacao = filtroArea;
+      setResultado(await voluntarioService.listar(params));
+    } catch (err) {
+      setErro(lerErro(err, 'Não foi possível carregar os voluntários.').mensagem);
     } finally {
       setCarregando(false);
     }
-  }
+  }, [pagina, nomeAplicado, filtroArea, filtroStatus]);
 
   useEffect(() => {
     carregar();
-  }, [filtroArea, filtroStatus]);
+  }, [carregar]);
 
-  async function handleToggleStatus(vol) {
-    const novoStatus = vol.status === 'ATIVO' ? 'INATIVO' : 'ATIVO';
-    if (novoStatus === 'INATIVO' && !window.confirm(`Deseja inativar ${vol.nome_completo}? O histórico será preservado.`)) {
-      return;
-    }
+  function aplicarFiltro(setter) {
+    return (e) => {
+      setter(e.target.value);
+      setPagina(1);
+    };
+  }
+
+  async function alterarStatus(vol, novoStatus) {
+    setOcupado(true);
     try {
       await voluntarioService.alterarStatus(vol.id, novoStatus);
-      setMensagem(`Voluntário ${vol.nome_completo} atualizado para ${novoStatus === 'ATIVO' ? 'Ativo' : 'Inativo'}.`);
+      toast.sucesso(`${vol.nomeCompleto} agora está ${STATUS_VOLUNTARIO[novoStatus].rotulo.toLowerCase()}.`);
+      setInativando(null);
       carregar();
     } catch (err) {
-      alert(err.response?.data?.erro || 'Erro ao alterar status.');
+      toast.erro(lerErro(err, 'Erro ao alterar o status do voluntário.').mensagem);
+    } finally {
+      setOcupado(false);
     }
   }
 
-  const ativos = lista.filter((v) => v.status === 'ATIVO').length;
-  const inativos = lista.filter((v) => v.status === 'INATIVO').length;
-  const areasUnicas = [...new Set(lista.map((v) => v.area_atuacao).filter(Boolean))];
+  function handleToggleStatus(vol) {
+    if (vol.status === 'ATIVO') setInativando(vol); // pede confirmação antes de inativar
+    else alterarStatus(vol, 'ATIVO');
+  }
+
+  const lista = resultado.itens;
+
+  function acoes(v) {
+    return (
+      <>
+        <Link to={`/voluntarios/${v.id}/editar`} className="link-action" data-testid={`editar-voluntario-${v.id}`}>Editar</Link>
+        <button
+          type="button"
+          className={v.status === 'ATIVO' ? 'link-danger' : 'link-action'}
+          onClick={() => handleToggleStatus(v)}
+          data-testid={`status-voluntario-${v.id}`}
+        >
+          {v.status === 'ATIVO' ? 'Inativar' : 'Reativar'}
+        </button>
+      </>
+    );
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      {/* Cabeçalho */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h1 style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em' }}>Voluntários</h1>
@@ -63,73 +99,51 @@ export function VoluntariosPage() {
         </div>
         <Link to="/voluntarios/novo" className="btn btn-primary" data-testid="btn-novo-voluntario">
           <Plus size={16} />
-          <span>Cadastrar voluntário</span>
+          <span>Novo voluntário</span>
         </Link>
       </div>
 
-      {/* Pílulas de Resumo */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 13 }}>
-        <span className="badge badge-green">{ativos} ativos</span>
-        <span style={{ color: 'var(--text-secondary)' }}>{inativos} inativos</span>
-        <span style={{ color: 'var(--text-muted)' }}>· {lista.length} voluntários exibidos</span>
-      </div>
-
-      {mensagem && (
-        <div className="alert-box alert-green">
-          <span>{mensagem}</span>
-        </div>
-      )}
-
-      {/* Filtros e Listagem */}
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            carregar();
+            setNomeAplicado(busca.trim());
+            setPagina(1);
           }}
-          style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: 10 }}
+          style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}
         >
           <div style={{ position: 'relative' }}>
-            <Search
-              size={16}
-              color="var(--text-muted)"
-              style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}
-            />
+            <Search size={16} color="var(--text-muted)" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }} />
             <input
-              type="text"
+              type="search"
               className="form-control"
               style={{ width: '100%', paddingLeft: 36 }}
-              placeholder="Buscar por nome ou CPF"
+              placeholder="Buscar por nome (Enter)"
+              aria-label="Buscar por nome"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
+              data-testid="busca-voluntario"
             />
           </div>
 
-          <select
-            className="form-control"
-            value={filtroArea}
-            onChange={(e) => setFiltroArea(e.target.value)}
-            aria-label="Filtrar por área"
-          >
+          <select className="form-control" value={filtroArea} onChange={aplicarFiltro(setFiltroArea)} aria-label="Filtrar por área">
             <option value="">Todas as áreas</option>
-            {areasUnicas.map((area) => (
-              <option key={area} value={area}>{area}</option>
-            ))}
+            {AREAS_ATUACAO.map((area) => <option key={area} value={area}>{area}</option>)}
           </select>
 
-          <select
-            className="form-control"
-            value={filtroStatus}
-            onChange={(e) => setFiltroStatus(e.target.value)}
-            aria-label="Filtrar por status"
-          >
-            <option value="">Todos os status</option>
-            <option value="ATIVO">Ativo</option>
-            <option value="INATIVO">Inativo</option>
+          <select className="form-control" value={filtroStatus} onChange={aplicarFiltro(setFiltroStatus)} aria-label="Filtrar por status" data-testid="filtro-status-voluntario">
+            <option value="ATIVO">Ativos</option>
+            <option value="INATIVO">Inativos</option>
+            <option value="TODOS">Todos os status</option>
           </select>
         </form>
 
-        {carregando ? (
+        {erro ? (
+          <div className="alert-box alert-red" role="alert">
+            <span>{erro}</span>
+            <button type="button" className="link-action" onClick={carregar}>Tentar de novo</button>
+          </div>
+        ) : carregando ? (
           <p style={{ color: 'var(--text-secondary)' }}>Carregando voluntários...</p>
         ) : lista.length === 0 ? (
           <p style={{ color: 'var(--text-muted)', padding: '20px 0' }}>
@@ -137,9 +151,8 @@ export function VoluntariosPage() {
           </p>
         ) : (
           <>
-            {/* Tabela Desktop */}
             <div className="table-wrapper desktop-only-table">
-              <table className="data-table">
+              <table className="data-table" data-testid="tabela-voluntarios">
                 <thead>
                   <tr>
                     <th>Nome</th>
@@ -151,90 +164,71 @@ export function VoluntariosPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {lista.map((v) => (
-                    <tr key={v.id}>
-                      <td><strong>{v.nome_completo}</strong></td>
-                      <td style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
-                        <div>{mascararEmailLista(v.email)}</div>
-                        <div>{mascararTelefoneLista(v.telefone)}</div>
-                      </td>
-                      <td>{v.area_atuacao}</td>
-                      <td>{v.disponibilidade}</td>
-                      <td>
-                        <span className={`badge ${v.status === 'ATIVO' ? 'badge-green' : 'badge-neutral'}`}>
-                          {v.status === 'ATIVO' ? 'Ativo' : 'Inativo'}
-                        </span>
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', gap: 10, fontSize: 13 }}>
-                          <Link to={`/voluntarios/${v.id}/editar`} className="link-action">
-                            Editar
-                          </Link>
-                          <span>·</span>
-                          <button
-                            type="button"
-                            className={v.status === 'ATIVO' ? 'link-danger' : 'link-action'}
-                            onClick={() => handleToggleStatus(v)}
-                          >
-                            {v.status === 'ATIVO' ? 'Inativar' : 'Reativar'}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                  {lista.map((v) => {
+                    const st = rotuloStatus(STATUS_VOLUNTARIO, v.status);
+                    return (
+                      <tr key={v.id}>
+                        <td><strong>{v.nomeCompleto}</strong><div className="form-hint">CPF {v.cpf}</div></td>
+                        <td style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                          <div>{mascararEmailLista(v.email)}</div>
+                          <div>{mascararTelefoneLista(v.telefone)}</div>
+                        </td>
+                        <td>{v.areaAtuacao}</td>
+                        <td>{v.disponibilidade}</td>
+                        <td><span className={`badge ${st.classe}`}>{st.rotulo}</span></td>
+                        <td><div style={{ display: 'flex', gap: 12, fontSize: 13 }}>{acoes(v)}</div></td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
 
-            {/* Cards Mobile (fiel ao print Voluntários — mobile) */}
             <div className="mobile-only-cards" style={{ display: 'none', flexDirection: 'column', gap: 12 }}>
-              {lista.map((v) => (
-                <div key={v.id} className="card" style={{ padding: 16 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                    <strong>{v.nome_completo}</strong>
-                    <span className={`badge ${v.status === 'ATIVO' ? 'badge-green' : 'badge-neutral'}`}>
-                      {v.status === 'ATIVO' ? 'Ativo' : 'Inativo'}
-                    </span>
+              {lista.map((v) => {
+                const st = rotuloStatus(STATUS_VOLUNTARIO, v.status);
+                return (
+                  <div key={v.id} className="card" style={{ padding: 16 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                      <strong>{v.nomeCompleto}</strong>
+                      <span className={`badge ${st.classe}`}>{st.rotulo}</span>
+                    </div>
+                    <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{v.areaAtuacao}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{v.disponibilidade}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+                      {mascararEmailLista(v.email)} · {mascararTelefoneLista(v.telefone)}
+                    </div>
+                    <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                      {acoes(v)}
+                    </div>
                   </div>
-                  <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{v.area_atuacao}</div>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{v.disponibilidade}</div>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
-                    {mascararEmailLista(v.email)} · {mascararTelefoneLista(v.telefone)}
-                  </div>
-                  <div
-                    style={{
-                      marginTop: 12,
-                      paddingTop: 10,
-                      borderTop: '1px solid var(--border-color)',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontSize: 13,
-                    }}
-                  >
-                    <Link to={`/voluntarios/${v.id}/editar`} className="link-action">Editar</Link>
-                    <button
-                      type="button"
-                      className={v.status === 'ATIVO' ? 'link-danger' : 'link-action'}
-                      onClick={() => handleToggleStatus(v)}
-                    >
-                      {v.status === 'ATIVO' ? 'Inativar' : 'Reativar'}
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
+
+            <Paginacao pagina={resultado.pagina} totalPaginas={resultado.totalPaginas} total={resultado.total} onMudar={setPagina} />
           </>
         )}
       </div>
 
-      {/* Banner LGPD */}
       <div className="alert-box alert-green">
         <ShieldCheck size={18} style={{ flexShrink: 0, marginTop: 2 }} />
         <div style={{ fontSize: 13 }}>
           <strong>Dados pessoais com acesso restrito</strong>
-          <div>Contatos são exibidos com máscara na listagem. A inativação mantém o histórico do voluntário e não apaga seus registros.</div>
+          <div>CPF e contatos aparecem com máscara na listagem. A inativação mantém o histórico do voluntário e não apaga seus registros.</div>
         </div>
       </div>
+
+      <ConfirmarModal
+        aberto={Boolean(inativando)}
+        titulo="Inativar voluntário"
+        mensagem={inativando ? `Deseja inativar ${inativando.nomeCompleto}? Ele não poderá receber novos agendamentos, mas o histórico será preservado.` : ''}
+        textoConfirmar="Inativar"
+        perigo
+        ocupado={ocupado}
+        onConfirmar={() => alterarStatus(inativando, 'INATIVO')}
+        onFechar={() => setInativando(null)}
+      />
 
       <style>{`
         @media (max-width: 768px) {

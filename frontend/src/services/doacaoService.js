@@ -1,4 +1,6 @@
 // frontend/src/services/doacaoService.js
+// Listagem: { itens, total, pagina, limite, totalPaginas, totalPeriodo }.
+// Filtros: dataInicio, dataFim, formaPagamento, anonima, status.
 import api from './api';
 
 export const doacaoService = {
@@ -8,14 +10,18 @@ export const doacaoService = {
   },
   async registrar(payload) {
     const { data } = await api.post('/doacoes', payload);
-    return data;
+    return data.doacao;
   },
-  async estornar(id, motivo) {
-    const { data } = await api.post(`/doacoes/${id}/estorno`, { motivo });
-    return data;
+  // Estorno: a doação nunca é apagada, só muda para ESTORNADA com o motivo.
+  async estornar(id, motivoEstorno) {
+    const { data } = await api.patch(`/doacoes/${id}/status`, { status: 'ESTORNADA', motivoEstorno });
+    return data.doacao;
   },
   async baixarComprovante(id) {
-    const response = await api.get(`/doacoes/${id}/comprovante`, { responseType: 'blob' });
+    const response = await api.get(`/doacoes/${id}/comprovante`, {
+      params: { formato: 'pdf' },
+      responseType: 'blob',
+    });
     return response.data;
   },
 };

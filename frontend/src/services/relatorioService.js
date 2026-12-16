@@ -7,10 +7,9 @@ export const relatorioService = {
     return data;
   },
   async exportarArquivo(tipo, formato, params = {}) {
-    const response = await api.get(`/relatorios/${tipo}`, {
+    return api.get(`/relatorios/${tipo}`, {
       params: { ...params, formato },
       responseType: 'blob',
     });
-    return response;
   },
 };

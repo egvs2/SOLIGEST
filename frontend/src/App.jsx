@@ -2,6 +2,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { AppLayout } from './components/AppLayout';
+import { ToastProvider } from './components/Toast';
 import { LoginPage } from './pages/login/LoginPage';
 import { DashboardPage } from './pages/dashboard/DashboardPage';
 import { VoluntariosPage } from './pages/voluntarios/VoluntariosPage';
@@ -26,6 +27,7 @@ function RotaProtegida({ children }) {
 export function App() {
   return (
     <AuthProvider>
+      <ToastProvider>
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
@@ -49,11 +51,13 @@ export function App() {
             <Route path="suprimentos/:id" element={<SuprimentoDetalhePage />} />
             <Route path="atendimentos" element={<AtendimentosPage />} />
             <Route path="atendimentos/novo" element={<AtendimentoFormPage />} />
+            <Route path="atendimentos/:id/editar" element={<AtendimentoFormPage />} />
             <Route path="relatorios" element={<RelatoriosPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </BrowserRouter>
+      </ToastProvider>
     </AuthProvider>
   );
 }

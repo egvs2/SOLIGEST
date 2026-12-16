@@ -3,18 +3,29 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { doacaoService } from '../../services/doacaoService';
-import { formatarMoeda, formatarData } from '../../utils/formatters';
+import { formatarMoeda, formatarData, hojeIso } from '../../utils/formatters';
+import { FORMAS_PAGAMENTO } from '../../utils/rotulos';
+import { lerErro } from '../../utils/erros';
+import { useToast } from '../../components/Toast';
 
-const FORMAS = [
-  { id: 'PIX', label: 'PIX' },
-  { id: 'TRANSFERENCIA', label: 'Transferência' },
-  { id: 'BOLETO', label: 'Boleto' },
-  { id: 'DINHEIRO', label: 'Dinheiro' },
-];
+// Só as formas que a API aceita (src/constants/doacao.js).
+const FORMAS = Object.entries(FORMAS_PAGAMENTO).map(([id, label]) => ({ id, label }));
+
+function validar({ valor, dataDoacao }, hoje) {
+  const erros = {};
+  const v = String(valor).trim().replace(',', '.');
+  if (!v) erros.valor = 'Valor da doação é obrigatório.';
+  else if (!(Number(v) > 0)) erros.valor = 'Valor deve ser maior que zero.';
+  else if (!/^\d+(\.\d{1,2})?$/.test(v)) erros.valor = 'Valor deve ter no máximo duas casas decimais.';
+  if (!dataDoacao) erros.dataDoacao = 'Data da doação é obrigatória.';
+  else if (dataDoacao > hoje) erros.dataDoacao = 'Data da doação não pode ser futura.';
+  return erros;
+}
 
 export function DoacaoFormPage() {
   const navigate = useNavigate();
-  const hoje = new Date().toISOString().slice(0, 10);
+  const toast = useToast();
+  const hoje = hojeIso();
 
   const [valor, setValor] = useState('');
   const [dataDoacao, setDataDoacao] = useState(hoje);
@@ -23,24 +34,32 @@ export function DoacaoFormPage() {
   const [nomeDoador, setNomeDoador] = useState('');
   const [referencia, setReferencia] = useState('');
   const [erro, setErro] = useState('');
+  const [errosCampo, setErrosCampo] = useState({});
   const [salvando, setSalvando] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
     setErro('');
+    const erros = validar({ valor, dataDoacao }, hoje);
+    setErrosCampo(erros);
+    if (Object.keys(erros).length) return;
+
     setSalvando(true);
     try {
-      await doacaoService.registrar({
-        valor: Number(String(valor).replace(',', '.')),
-        data_doacao: dataDoacao,
-        forma_pagamento: formaPagamento,
+      const doacao = await doacaoService.registrar({
+        valor: String(valor).trim().replace(',', '.'),
+        dataDoacao,
+        formaPagamento,
         anonima,
-        nome_doador: anonima ? null : nomeDoador.trim() || null,
-        referencia: referencia.trim() || null,
+        nomeDoador: anonima ? null : nomeDoador.trim() || null,
+        referenciaComprovante: referencia.trim() || null,
       });
+      toast.sucesso(`Doação de ${formatarMoeda(doacao.valor)} registrada. O comprovante está disponível na listagem.`);
       navigate('/doacoes');
     } catch (err) {
-      setErro(err.response?.data?.erro || 'Verifique os dados da doação antes de salvar.');
+      const { mensagem, campos } = lerErro(err, 'Verifique os dados da doação antes de salvar.');
+      setErrosCampo(campos);
+      if (!Object.keys(campos).length) setErro(mensagem);
     } finally {
       setSalvando(false);
     }
@@ -59,29 +78,28 @@ export function DoacaoFormPage() {
         </Link>
       </div>
 
-      {erro && <div className="alert-box alert-red">{erro}</div>}
+      {erro && <div className="alert-box alert-red" role="alert">{erro}</div>}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(260px, 1fr)', gap: 18 }} className="form-grid-layout">
-        <form onSubmit={handleSubmit} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <form onSubmit={handleSubmit} noValidate className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
             <h2 style={{ fontSize: 16, fontWeight: 700 }}>Informações da doação</h2>
             <span className="form-hint">* Campos obrigatórios</span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+          <div className="grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
             <div className="form-group">
               <label className="form-label" htmlFor="doacao-valor">Valor da doação (R$) *</label>
               <input
                 id="doacao-valor"
-                type="number"
-                step="0.01"
-                min="0.01"
-                required
-                className="form-control"
-                placeholder="150.00"
+                inputMode="decimal"
+                className={`form-control ${errosCampo.valor ? 'is-invalid' : ''}`}
+                placeholder="150,00"
                 value={valor}
-                onChange={(e) => setValor(e.target.value)}
+                onChange={(e) => { setValor(e.target.value); setErrosCampo((c) => ({ ...c, valor: '' })); }}
+                data-testid="campo-valor"
               />
+              {errosCampo.valor && <span className="form-error">{errosCampo.valor}</span>}
             </div>
 
             <div className="form-group">
@@ -89,24 +107,29 @@ export function DoacaoFormPage() {
               <input
                 id="doacao-data"
                 type="date"
-                required
-                className="form-control"
+                max={hoje}
+                className={`form-control ${errosCampo.dataDoacao ? 'is-invalid' : ''}`}
                 value={dataDoacao}
-                onChange={(e) => setDataDoacao(e.target.value)}
+                onChange={(e) => { setDataDoacao(e.target.value); setErrosCampo((c) => ({ ...c, dataDoacao: '' })); }}
+                data-testid="campo-dataDoacao"
               />
+              {errosCampo.dataDoacao && <span className="form-error">{errosCampo.dataDoacao}</span>}
             </div>
           </div>
 
           <div className="form-group">
-            <label className="form-label">Forma de pagamento *</label>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            <span className="form-label" id="rotulo-forma">Forma de pagamento *</span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }} role="radiogroup" aria-labelledby="rotulo-forma">
               {FORMAS.map((f) => {
                 const ativo = formaPagamento === f.id;
                 return (
                   <button
                     key={f.id}
                     type="button"
+                    role="radio"
+                    aria-checked={ativo}
                     onClick={() => setFormaPagamento(f.id)}
+                    data-testid={`forma-${f.id}`}
                     className={`btn ${ativo ? 'btn-primary' : 'btn-secondary'}`}
                     style={{ height: 36 }}
                   >
@@ -115,6 +138,7 @@ export function DoacaoFormPage() {
                 );
               })}
             </div>
+            {errosCampo.formaPagamento && <span className="form-error">{errosCampo.formaPagamento}</span>}
           </div>
 
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: 500 }}>
@@ -136,6 +160,7 @@ export function DoacaoFormPage() {
                 placeholder="Nome completo ou razão social"
                 value={nomeDoador}
                 onChange={(e) => setNomeDoador(e.target.value)}
+                data-testid="campo-nomeDoador"
               />
             </div>
           )}
@@ -152,7 +177,7 @@ export function DoacaoFormPage() {
           </div>
 
           <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
-            <button type="submit" className="btn btn-primary" disabled={salvando}>
+            <button type="submit" className="btn btn-primary" disabled={salvando} data-testid="btn-salvar-doacao">
               <span>{salvando ? 'Salvando...' : 'Salvar doação'}</span>
             </button>
             <Link to="/doacoes" className="btn btn-secondary">Cancelar</Link>
@@ -164,10 +189,10 @@ export function DoacaoFormPage() {
           <div className="card">
             <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>Resumo</h3>
             <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 8 }}>
-              {formatarMoeda(valor || 0)}
+              {formatarMoeda(String(valor).replace(',', '.') || 0)}
             </div>
             <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-              Recebido em {formatarData(dataDoacao)} · Forma: {formaPagamento}
+              Recebido em {formatarData(dataDoacao)} · Forma: {FORMAS_PAGAMENTO[formaPagamento]}
             </p>
             <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>
               Doador: <strong>{anonima ? 'Anônimo' : nomeDoador || 'Não informado'}</strong>
