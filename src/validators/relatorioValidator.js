@@ -60,7 +60,7 @@ function validarRelatorioArrecadacao(query = {}) {
 }
 
 function validarRelatorioEstoque(query = {}) {
-  const { valido, erros, formato } = validarPeriodoEFormato({ formato: query.formato, periodoObrigatorio: false });
+  const { erros, formato } = validarPeriodoEFormato({ formato: query.formato, periodoObrigatorio: false });
   if (query.categoria !== undefined && String(query.categoria).trim() !== '') {
     const cat = String(query.categoria).trim().toUpperCase();
     if (!CATEGORIAS[cat]) {

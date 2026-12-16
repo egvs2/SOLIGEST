@@ -56,6 +56,21 @@ npm start
 ```
 Após iniciar por qualquer um dos métodos, a aplicação estará disponível em http://localhost:3000 (ajuste a porta caso tenha configurado outra no server.js ou compose.yaml).
 
+### 4. Testes
+
+Os testes usam um banco separado (`soligest_test`) no MySQL do Docker. Os dados de desenvolvimento não são tocados. O banco precisa estar rodando (`docker compose up -d db`) e o `.env` precisa ter `DB_ROOT_PASSWORD`.
+
+```bash
+npm test                 # unitários e de integração (Jest + Supertest)
+npm run test:coverage    # com relatório de cobertura (pasta coverage/)
+npm run test:e2e         # end to end no navegador (Playwright): sobe a API na 3001 e o front na 5174 sozinho
+npm run lint             # ESLint
+```
+
+Na primeira vez, instale o navegador do Playwright: `cd frontend && npx playwright install chromium`.
+
+A coleção do Postman fica em `tests/postman/SoliGest.postman_collection.json`. Depois de importar, ajuste as variáveis `baseUrl`, `email` e `senha`. O login grava o token sozinho.
+
 ## Sobre o Projeto
 
 O **SoliGest** é uma aplicação Web desenvolvida como parte da disciplina de **Projeto Integrador** no curso de Bacharelado em Sistemas de Informação do **Instituto Federal de Alagoas (IFAL) - Campus Maceió**.

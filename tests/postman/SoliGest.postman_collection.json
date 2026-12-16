@@ -1,0 +1,1586 @@
+{
+  "info": {
+    "name": "SoliGest API",
+    "description": "Coleção da API do SoliGest (fase 10). Rode na ordem: o login grava o token e os requests de criação gravam os ids usados pelos seguintes. Variáveis: baseUrl (ex.: http://localhost:3000/api), email e senha do gestor. Datas e CPF são gerados no pre-request da coleção, então a coleção pode ser executada várias vezes seguidas.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api"
+    },
+    {
+      "key": "email",
+      "value": "admin@soligest.local"
+    },
+    {
+      "key": "senha",
+      "value": "troque-pela-senha-do-gestor"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Datas relativas a hoje (fuso local) e um CPF válido novo a cada execução.",
+          "const iso = (d) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');",
+          "const hoje = new Date();",
+          "pm.collectionVariables.set('hoje', iso(hoje));",
+          "const validade = new Date(hoje); validade.setDate(validade.getDate() + 120);",
+          "pm.collectionVariables.set('dataValidade', iso(validade));",
+          "const inicioMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1);",
+          "pm.collectionVariables.set('inicioMes', iso(inicioMes));",
+          "if (!pm.collectionVariables.get('dataAgendamento')) {",
+          "  // Dia útil escolhido ao acaso entre 2 e 60 dias à frente: evita conflito com execuções anteriores.",
+          "  const ag = new Date(hoje); ag.setDate(ag.getDate() + 2 + Math.floor(Math.random() * 58));",
+          "  while (ag.getDay() === 0 || ag.getDay() === 6) ag.setDate(ag.getDate() + 1);",
+          "  pm.collectionVariables.set('dataAgendamento', iso(ag));",
+          "}",
+          "if (!pm.collectionVariables.get('cpf')) {",
+          "  const n = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));",
+          "  if (new Set(n).size === 1) n[0] = (n[0] + 1) % 10;",
+          "  const dv = (a) => { const s = a.reduce((t, d, i) => t + d * (a.length + 1 - i), 0); const r = (s * 10) % 11; return r === 10 ? 0 : r; };",
+          "  n.push(dv(n)); n.push(dv(n));",
+          "  pm.collectionVariables.set('cpf', n.join(''));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Autenticação",
+      "description": "RF-07: login JWT. O primeiro request grava {{token}}, usado por toda a coleção.",
+      "item": [
+        {
+          "name": "Login (gravar token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const corpo = pm.response.json();",
+                  "pm.test('retorna token', () => pm.expect(corpo.token).to.be.a('string'));",
+                  "pm.collectionVariables.set('token', corpo.token);",
+                  "// Novos valores para esta execução",
+                  "pm.collectionVariables.unset('cpf');",
+                  "pm.collectionVariables.unset('dataAgendamento');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"senha\": \"{{senha}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Gestor logado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "FA - Login com senha errada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));",
+                  "",
+                  "pm.test('formato de erro padrão', () => pm.expect(pm.response.json().erro.codigo).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"senha\": \"senha-errada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FA - Rota protegida sem token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/voluntarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "voluntarios"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Voluntários (UC-01)",
+      "item": [
+        {
+          "name": "Cadastrar voluntário",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "",
+                  "pm.collectionVariables.set('voluntarioId', pm.response.json().voluntario.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/voluntarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "voluntarios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomeCompleto\": \"Maria das Dores\",\n  \"cpf\": \"{{cpf}}\",\n  \"email\": \"maria@exemplo.com\",\n  \"telefone\": \"82988887777\",\n  \"disponibilidade\": \"Segunda e quarta, manhã\",\n  \"areaAtuacao\": \"Assistência Social\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FA - CPF já cadastrado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/voluntarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "voluntarios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomeCompleto\": \"Maria das Dores\",\n  \"cpf\": \"{{cpf}}\",\n  \"email\": \"maria@exemplo.com\",\n  \"telefone\": \"82988887777\",\n  \"disponibilidade\": \"Segunda e quarta, manhã\",\n  \"areaAtuacao\": \"Assistência Social\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FA - Dados inválidos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test('lista os campos com erro', () => pm.expect(pm.response.json().erro.campos.length).to.be.above(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/voluntarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "voluntarios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomeCompleto\": \"X\",\n  \"cpf\": \"11111111111\",\n  \"email\": \"nao-e-email\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Listar voluntários",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/voluntarios?pagina=1&limite=10&status=ATIVO",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "voluntarios"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "limite",
+                  "value": "10"
+                },
+                {
+                  "key": "status",
+                  "value": "ATIVO"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buscar voluntário",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/voluntarios/{{voluntarioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "voluntarios",
+                "{{voluntarioId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Atualizar voluntário",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/voluntarios/{{voluntarioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "voluntarios",
+                "{{voluntarioId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomeCompleto\": \"Maria das Dores\",\n  \"cpf\": \"{{cpf}}\",\n  \"email\": \"maria@exemplo.com\",\n  \"telefone\": \"82988887777\",\n  \"disponibilidade\": \"Terça e quinta, tarde\",\n  \"areaAtuacao\": \"Assistência Social\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Suprimentos (UC-02)",
+      "item": [
+        {
+          "name": "Registrar entrada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "",
+                  "const s = pm.response.json().suprimento;",
+                  "pm.test('entra como RECEBIDO', () => pm.expect(s.status).to.eql('RECEBIDO'));",
+                  "pm.collectionVariables.set('suprimentoId', s.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/suprimentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "suprimentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoria\": \"ALIMENTOS\",\n  \"descricao\": \"Feijão 1 kg\",\n  \"quantidade\": 20,\n  \"estadoConservacao\": \"NOVO\",\n  \"dataValidade\": \"{{dataValidade}}\",\n  \"dataRecebimento\": \"{{hoje}}\",\n  \"localizacaoEstoque\": \"Prateleira B2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FA - Quantidade inválida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/suprimentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "suprimentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoria\": \"ALIMENTOS\",\n  \"descricao\": \"Feijão 1 kg\",\n  \"quantidade\": 0,\n  \"estadoConservacao\": \"NOVO\",\n  \"dataValidade\": \"{{dataValidade}}\",\n  \"dataRecebimento\": \"{{hoje}}\",\n  \"localizacaoEstoque\": \"Prateleira B2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FA - Pular a triagem",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/suprimentos/{{suprimentoId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "suprimentos",
+                "{{suprimentoId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"DISPONIVEL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Enviar para triagem",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/suprimentos/{{suprimentoId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "suprimentos",
+                "{{suprimentoId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"EM_TRIAGEM\",\n  \"observacao\": \"Conferência iniciada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Liberar como disponível",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/suprimentos/{{suprimentoId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "suprimentos",
+                "{{suprimentoId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"DISPONIVEL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Saldo do estoque",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/suprimentos/saldo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "suprimentos",
+                "saldo"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar suprimentos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/suprimentos?categoria=ALIMENTOS&status=DISPONIVEL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "suprimentos"
+              ],
+              "query": [
+                {
+                  "key": "categoria",
+                  "value": "ALIMENTOS"
+                },
+                {
+                  "key": "status",
+                  "value": "DISPONIVEL"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detalhe com histórico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/suprimentos/{{suprimentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "suprimentos",
+                "{{suprimentoId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Atendimentos (UC-03)",
+      "item": [
+        {
+          "name": "Agendar atendimento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "",
+                  "pm.collectionVariables.set('atendimentoId', pm.response.json().atendimento.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/atendimentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "atendimentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomeBeneficiario\": \"José da Silva\",\n  \"tipoAtendimento\": \"Acolhimento social\",\n  \"data\": \"{{dataAgendamento}}\",\n  \"horaInicio\": \"09:00\",\n  \"duracaoMinutos\": 60,\n  \"sala\": \"Sala 1\",\n  \"voluntarioId\": \"{{voluntarioId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FA-01 - Conflito de horário",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "",
+                  "pm.test('informa com quem conflita', () => pm.expect(pm.response.json().erro.detalhes).to.be.an('object'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/atendimentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "atendimentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomeBeneficiario\": \"Ana Souza\",\n  \"tipoAtendimento\": \"Acolhimento social\",\n  \"data\": \"{{dataAgendamento}}\",\n  \"horaInicio\": \"09:30\",\n  \"duracaoMinutos\": 60,\n  \"sala\": \"Sala 1\",\n  \"voluntarioId\": \"{{voluntarioId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Horários livres",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/atendimentos/disponibilidade?data={{dataAgendamento}}&voluntarioId={{voluntarioId}}&sala=Sala 1&duracaoMinutos=60",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "atendimentos",
+                "disponibilidade"
+              ],
+              "query": [
+                {
+                  "key": "data",
+                  "value": "{{dataAgendamento}}"
+                },
+                {
+                  "key": "voluntarioId",
+                  "value": "{{voluntarioId}}"
+                },
+                {
+                  "key": "sala",
+                  "value": "Sala 1"
+                },
+                {
+                  "key": "duracaoMinutos",
+                  "value": "60"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Agenda do período",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/atendimentos?dataInicio={{dataAgendamento}}&dataFim={{dataAgendamento}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "atendimentos"
+              ],
+              "query": [
+                {
+                  "key": "dataInicio",
+                  "value": "{{dataAgendamento}}"
+                },
+                {
+                  "key": "dataFim",
+                  "value": "{{dataAgendamento}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buscar atendimento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/atendimentos/{{atendimentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "atendimentos",
+                "{{atendimentoId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reagendar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/atendimentos/{{atendimentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "atendimentos",
+                "{{atendimentoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomeBeneficiario\": \"José da Silva\",\n  \"tipoAtendimento\": \"Acolhimento social\",\n  \"data\": \"{{dataAgendamento}}\",\n  \"horaInicio\": \"14:00\",\n  \"duracaoMinutos\": 60,\n  \"sala\": \"Sala 1\",\n  \"voluntarioId\": \"{{voluntarioId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cancelar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/atendimentos/{{atendimentoId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "atendimentos",
+                "{{atendimentoId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CANCELADO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FA - Alterar atendimento cancelado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/atendimentos/{{atendimentoId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "atendimentos",
+                "{{atendimentoId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"AGENDADO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Doações financeiras",
+      "item": [
+        {
+          "name": "Registrar doação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "",
+                  "pm.collectionVariables.set('doacaoId', pm.response.json().doacao.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/doacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "doacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": \"150.00\",\n  \"dataDoacao\": \"{{hoje}}\",\n  \"formaPagamento\": \"PIX\",\n  \"anonima\": false,\n  \"nomeDoador\": \"Empresa Exemplo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "FA - Valor inválido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/doacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "doacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": \"-5\",\n  \"dataDoacao\": \"{{hoje}}\",\n  \"formaPagamento\": \"PIX\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Listar doações",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/doacoes?dataInicio={{inicioMes}}&dataFim={{hoje}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "doacoes"
+              ],
+              "query": [
+                {
+                  "key": "dataInicio",
+                  "value": "{{inicioMes}}"
+                },
+                {
+                  "key": "dataFim",
+                  "value": "{{hoje}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Comprovante (PDF)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('é um PDF', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/doacoes/{{doacaoId}}/comprovante?formato=pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "doacoes",
+                "{{doacaoId}}",
+                "comprovante"
+              ],
+              "query": [
+                {
+                  "key": "formato",
+                  "value": "pdf"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "FA - Estorno sem motivo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/doacoes/{{doacaoId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "doacoes",
+                "{{doacaoId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ESTORNADA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Estornar doação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/doacoes/{{doacaoId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "doacoes",
+                "{{doacaoId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ESTORNADA\",\n  \"motivoEstorno\": \"Lançamento duplicado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Dashboard e relatórios",
+      "item": [
+        {
+          "name": "Dashboard (KPIs)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Relatório de arrecadação (JSON)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/relatorios/arrecadacao?dataInicio={{inicioMes}}&dataFim={{hoje}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "relatorios",
+                "arrecadacao"
+              ],
+              "query": [
+                {
+                  "key": "dataInicio",
+                  "value": "{{inicioMes}}"
+                },
+                {
+                  "key": "dataFim",
+                  "value": "{{hoje}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Relatório de estoque (CSV)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('é CSV', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/relatorios/estoque?formato=csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "relatorios",
+                "estoque"
+              ],
+              "query": [
+                {
+                  "key": "formato",
+                  "value": "csv"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Horas de voluntariado (PDF)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/relatorios/horas-voluntarios?dataInicio={{inicioMes}}&dataFim={{hoje}}&formato=pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "relatorios",
+                "horas-voluntarios"
+              ],
+              "query": [
+                {
+                  "key": "dataInicio",
+                  "value": "{{inicioMes}}"
+                },
+                {
+                  "key": "dataFim",
+                  "value": "{{hoje}}"
+                },
+                {
+                  "key": "formato",
+                  "value": "pdf"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Atendimentos realizados",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/relatorios/atendimentos?dataInicio={{inicioMes}}&dataFim={{hoje}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "relatorios",
+                "atendimentos"
+              ],
+              "query": [
+                {
+                  "key": "dataInicio",
+                  "value": "{{inicioMes}}"
+                },
+                {
+                  "key": "dataFim",
+                  "value": "{{hoje}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "FA - Formato inválido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/relatorios/estoque?formato=xls",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "relatorios",
+                "estoque"
+              ],
+              "query": [
+                {
+                  "key": "formato",
+                  "value": "xls"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

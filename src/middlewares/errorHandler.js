@@ -15,7 +15,7 @@ function responder(res, statusCode, codigo, mensagem, campos, detalhes) {
 }
 
 // Middleware central de erros: registrado por último no app.
-// eslint-disable-next-line no-unused-vars
+// O Express só reconhece o tratador de erros pela assinatura com 4 parâmetros (next fica sem uso).
 function tratadorDeErros(err, req, res, next) {
   if (err instanceof AppError) {
     return responder(res, err.statusCode, err.codigo, err.message, err.campos, err.detalhes);

@@ -15,3 +15,7 @@ Documentacao/build/**
 Documentacao/*.txt
 Documentacao/*.md
 node_modules/
+frontend/node_modules/
+coverage/
+frontend/playwright-report/
+frontend/test-results/
